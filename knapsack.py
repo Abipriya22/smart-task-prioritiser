@@ -20,5 +20,32 @@ def knapsack(tasks,capacity):
     chosen.reverse()
     return dp[n][capacity],chosen
 
-tasks = [(2, 8), (3, 9), (1, 5), (2, 7)]
-print(knapsack(tasks, 4))
+from datetime import date
+
+
+def priority_value(importance, deadline, today):
+    days_left = max((deadline - today).days, 1)   # never less than 1 day
+    urgency = 10 / days_left
+    return importance * urgency
+
+
+def plan_day(tasks, free_hours, today):
+    items = []
+    for t in tasks:
+        units = int(t["hours"] * 2)               # 30-minute units
+        value = priority_value(t["importance"], t["deadline"], today)
+        items.append((units, value))
+
+    total, chosen = knapsack(items, int(free_hours * 2))
+    return total, [tasks[i]["title"] for i in chosen]
+
+
+today = date(2026, 12, 2)
+tasks = [
+    {"title": "Aptitude mock test", "hours": 2,   "importance": 9, "deadline": date(2026, 12, 4)},
+    {"title": "Paper work",     "hours": 1.5, "importance": 6, "deadline": date(2026, 12, 7)},
+    {"title": "PPT submission",         "hours": 1,   "importance": 3, "deadline": date(2026, 12, 12)},
+    {"title": "Poster submission",    "hours": 2,   "importance": 8, "deadline": date(2026, 12, 6)},
+]
+
+print(plan_day(tasks, 4, today))
