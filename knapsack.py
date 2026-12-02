@@ -10,7 +10,15 @@ def knapsack(tasks,capacity):
             else:
                 take=dp[i-1][w-hours]+value
                 dp[i][w]=max(dp[i-1][w],take)
-    return dp[n][capacity]
+
+    chosen=[]
+    for i in range(n,0,-1):
+        if dp[i][w]!=dp[i-1][w]:
+            chosen.append(i-1)
+            w=w-tasks[i-1][0]
+
+    chosen.reverse()
+    return dp[n][capacity],chosen
 
 tasks = [(2, 8), (3, 9), (1, 5), (2, 7)]
 print(knapsack(tasks, 4))
