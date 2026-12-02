@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import math
 
 def knapsack(tasks,capacity):
     n=len(tasks)
@@ -27,8 +28,40 @@ def priority_value(importance, deadline, today):
     urgency = 10 / days_left
     return importance * urgency
 
+def split_tasks(tasks, max_session_hours=2):
+    sessions = []
+    for t in tasks:
+        total = t["hours"]
+        parts = math.ceil(total / max_session_hours)
+        left = total
+        for p in range(1, parts + 1):
+            h = min(max_session_hours, left)
+            left -= h
+            title = t["title"] if parts == 1 else f'{t["title"]} ({p}/{parts})'
+            sessions.append({
+                "title": title,
+                "hours": h,
+                "total_hours": total,
+                "importance": t["importance"],
+                "deadline": t["deadline"],
+            })
+    return sessions
+
+
+def plan_day(tasks, free_hours, today):
+    items = []
+    for t in tasks:
+        units = int(t["hours"] * 2)
+        share = t["hours"] / t["total_hours"]
+        value = priority_value(t["importance"], t["deadline"], today) * share
+        items.append((units, value))
+
+    total, chosen = knapsack(items, int(free_hours * 2))
+    return total, [tasks[i]["title"] for i in chosen]
+
+
 def plan_days(tasks, availability, start):
-    remaining = list(tasks)
+    remaining = split_tasks(tasks)
     plan = {}
 
     for offset, free_hours in enumerate(availability):
@@ -45,17 +78,6 @@ def plan_days(tasks, availability, start):
 
     at_risk = [t["title"] for t in remaining]
     return plan, at_risk
-
-def plan_day(tasks, free_hours, today):
-    items = []
-    for t in tasks:
-        units = int(t["hours"] * 2)               # 30-minute units
-        value = priority_value(t["importance"], t["deadline"], today)
-        items.append((units, value))
-
-    total, chosen = knapsack(items, int(free_hours * 2))
-    return total, [tasks[i]["title"] for i in chosen]
-
 
 today = date(2026, 12, 2)
 tasks = [
