@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 def knapsack(tasks,capacity):
     n=len(tasks)
     dp=[[0]*(capacity+1) for _ in range(n+1)]
@@ -20,14 +22,29 @@ def knapsack(tasks,capacity):
     chosen.reverse()
     return dp[n][capacity],chosen
 
-from datetime import date
-
-
 def priority_value(importance, deadline, today):
     days_left = max((deadline - today).days, 1)   # never less than 1 day
     urgency = 10 / days_left
     return importance * urgency
 
+def plan_days(tasks, availability, start):
+    remaining = list(tasks)
+    plan = {}
+
+    for offset, free_hours in enumerate(availability):
+        day = start + timedelta(days=offset)
+        candidates = [t for t in remaining if t["deadline"] >= day]
+
+        if not candidates:
+            plan[day] = []
+            continue
+
+        _, chosen = plan_day(candidates, free_hours, day)
+        plan[day] = chosen
+        remaining = [t for t in remaining if t["title"] not in chosen]
+
+    at_risk = [t["title"] for t in remaining]
+    return plan, at_risk
 
 def plan_day(tasks, free_hours, today):
     items = []
@@ -46,6 +63,10 @@ tasks = [
     {"title": "Paper work",     "hours": 1.5, "importance": 6, "deadline": date(2026, 12, 7)},
     {"title": "PPT submission",         "hours": 1,   "importance": 3, "deadline": date(2026, 12, 12)},
     {"title": "Poster submission",    "hours": 2,   "importance": 8, "deadline": date(2026, 12, 6)},
+    {"title": "Big assignment", "hours": 10, "importance": 9, "deadline": date(2026, 12, 3)},
 ]
 
-print(plan_day(tasks, 4, today))
+plan, at_risk = plan_days(tasks, [2, 2, 2, 2, 2, 2], today)
+for day, titles in plan.items():
+    print(day, titles)
+print("At risk:", at_risk)
